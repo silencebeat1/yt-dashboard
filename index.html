@@ -53,7 +53,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
   .sum-box {
     background: linear-gradient(135deg, #172554, #0f172a);
@@ -64,6 +64,69 @@
   .sum-label { font-size: 11px; color: #93c5fd; margin-bottom: 4px; }
   .sum-val { font-size: 22px; font-weight: 900; }
   .delta { font-size: 12px; font-weight: 700; color: var(--green); margin-left: 6px; }
+
+  /* 重ね合わせ比較グラフカード */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .chart-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .chart-title { font-size: 14px; font-weight: 800; }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: #0f172a;
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .tab {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: #2563eb;
+    color: #fff;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .leg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .leg-chip.off { opacity: 0.35; text-decoration: line-through; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .overlay-svg { width: 100%; height: 180px; display: block; }
+  .chart-hint { font-size: 10px; color: var(--muted); margin-top: 6px; text-align: right; }
+
   .card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -77,7 +140,8 @@
     align-items: center;
     margin-bottom: 10px;
   }
-  .ch-title { font-size: 16px; font-weight: 800; }
+  .ch-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .ch-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .day-badge {
     font-size: 11px;
     font-weight: 700;
@@ -116,7 +180,9 @@
   }
   .bar-stay { background: linear-gradient(90deg, #38bdf8, #34d399); height: 100%; }
   .bar-swipe { background: #ef4444; height: 100%; opacity: 0.75; }
-  .spark { width: 100%; height: 42px; margin-top: 6px; }
+  .spark-wrap { margin-top: 8px; }
+  .spark-legend { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .spark { width: 100%; height: 48px; display: block; }
   .footer-cta {
     display: block;
     text-align: center;
@@ -143,37 +209,198 @@
   </header>
 
   <div class="summary" id="summary"></div>
+
+  <div class="chart-card" id="chartCard" style="display:none">
+    <div class="chart-top">
+      <div class="chart-title">📈 4ch 重ね合わせ比較</div>
+      <div class="tabs">
+        <button class="tab active" data-metric="views" onclick="setMetric('views')">再生数</button>
+        <button class="tab" data-metric="subscribers" onclick="setMetric('subscribers')">登録者</button>
+        <button class="tab" data-metric="stay_rate" onclick="setMetric('stay_rate')">継続率%</button>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="overlayChart"></div>
+    <div class="chart-hint">※チャンネル名をタップで表示ON/OFF</div>
+  </div>
+
   <div id="cards"><div class="loading">最新データを取得しています...</div></div>
   <a class="footer-cta" href="https://script.google.com/macros/s/AKfycbzO6pnpPILlI28nAcVbtIXgXdOeh_nHDLGgU25nNJ_8ZuEzCPYEeFDk7Ocp_jlCg-4Gwg/exec" target="_blank" rel="noopener">✏️ 継続率(%)・再生時間を入力する（スプレッドシート連携）</a>
 
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbzO6pnpPILlI28nAcVbtIXgXdOeh_nHDLGgU25nNJ_8ZuEzCPYEeFDk7Ocp_jlCg-4Gwg/exec?format=json';
+  const CH_COLORS = {
+    space: '#38bdf8',
+    meritor: '#fbbf24',
+    mystery: '#c084fc',
+    ai_lab: '#34d399',
+  };
+
+  let globalData = null;
+  let currentMetric = 'views';
+  let hiddenKeys = {};
 
   function fmt(n) { return Number(n || 0).toLocaleString('ja-JP'); }
+  function fmtShort(n) {
+    const v = Number(n || 0);
+    if (v >= 10000) return (v / 10000).toFixed(1) + '万';
+    if (v >= 1000) return (v / 1000).toFixed(1) + 'k';
+    return String(Math.round(v));
+  }
   function fmtDelta(n) {
     const v = Number(n || 0);
     if (v > 0) return '+' + fmt(v);
     if (v < 0) return fmt(v);
     return '±0';
   }
-  function makeSparkline(hist) {
+
+  function setMetric(m) {
+    currentMetric = m;
+    document.querySelectorAll('.tab').forEach(b => {
+      b.classList.toggle('active', b.dataset.metric === m);
+    });
+    renderOverlayChart();
+  }
+
+  function toggleChannel(key) {
+    hiddenKeys[key] = !hiddenKeys[key];
+    renderOverlayChart();
+  }
+
+  function renderOverlayChart() {
+    if (!globalData) return;
+    const cards = globalData.cards;
+    document.getElementById('chartCard').style.display = 'block';
+
+    // Legend chips
+    document.getElementById('legend').innerHTML = cards.map(c => {
+      const col = CH_COLORS[c.key] || '#38bdf8';
+      const off = hiddenKeys[c.key] ? ' off' : '';
+      return '<div class="leg-chip' + off + '" onclick="toggleChannel('' + c.key + '')">' +
+        '<span class="leg-dot" style="background:' + col + '"></span>' + c.emoji + ' ' + c.name +
+      '</div>';
+    }).join('');
+
+    // Collect unified timeline labels across all visible channels
+    const labelSet = [];
+    const seen = new Set();
+    cards.forEach(c => {
+      (c.history || []).forEach(h => {
+        const lbl = (h.date ? h.date.slice(5) : '') + (h.slot || '');
+        if (!seen.has(lbl)) { seen.add(lbl); labelSet.push(lbl); }
+      });
+    });
+
+    const visibleCards = cards.filter(c => !hiddenKeys[c.key]);
+    const series = visibleCards.map(c => {
+      const byLbl = {};
+      (c.history || []).forEach(h => {
+        const lbl = (h.date ? h.date.slice(5) : '') + (h.slot || '');
+        byLbl[lbl] = h[currentMetric];
+      });
+      return {
+        key: c.key,
+        color: CH_COLORS[c.key] || '#38bdf8',
+        values: labelSet.map(l => (byLbl[l] !== undefined && byLbl[l] !== null) ? Number(byLbl[l]) : null),
+      };
+    });
+
+    const allNums = [];
+    series.forEach(s => s.values.forEach(v => { if (v !== null && !isNaN(v)) allNums.push(v); }));
+
+    if (allNums.length === 0) {
+      document.getElementById('overlayChart').innerHTML =
+        '<div class="loading" style="padding:28px 0">まだデータがありません（朝7時・夜20時の自動記録で推移グラフが描かれます）</div>';
+      return;
+    }
+
+    const W = 360, H = 180;
+    const padL = 42, padR = 12, padT = 14, padB = 26;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let minV = currentMetric === 'stay_rate' ? 0 : Math.min(0, ...allNums);
+    let maxV = currentMetric === 'stay_rate' ? 100 : Math.max(1, ...allNums);
+    if (maxV === minV) maxV = minV + 1;
+    const span = maxV - minV;
+
+    const xOf = i => labelSet.length <= 1 ? padL + plotW / 2 : padL + (i / (labelSet.length - 1)) * plotW;
+    const yOf = v => padT + plotH - ((v - minV) / span) * plotH;
+
+    // Horizontal grid lines (4 steps)
+    let svg = '<svg class="overlay-svg" viewBox="0 0 ' + W + ' ' + H + '">';
+    for (let g = 0; g <= 3; g++) {
+      const val = minV + (span * g) / 3;
+      const y = yOf(val);
+      svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#1f2937" stroke-width="1" />';
+      const label = currentMetric === 'stay_rate' ? Math.round(val) + '%' : fmtShort(val);
+      svg += '<text x="' + (padL - 5) + '" y="' + (y + 3).toFixed(1) + '" fill="#64748b" font-size="9" text-anchor="end">' + label + '</text>';
+    }
+
+    // X-axis labels (first, middle, last)
+    const xIdxs = labelSet.length <= 3
+      ? labelSet.map((_, i) => i)
+      : [0, Math.floor((labelSet.length - 1) / 2), labelSet.length - 1];
+    xIdxs.forEach(i => {
+      svg += '<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#64748b" font-size="9" text-anchor="middle">' + labelSet[i] + '</text>';
+    });
+
+    // Series polylines + dots
+    series.forEach(s => {
+      const pts = [];
+      s.values.forEach((v, i) => {
+        if (v !== null && !isNaN(v)) {
+          pts.push([xOf(i), yOf(v), v]);
+        }
+      });
+      if (pts.length >= 2) {
+        const d = pts.map((p, idx) => (idx === 0 ? 'M' : 'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+        svg += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />';
+      }
+      pts.forEach(p => {
+        svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="' + s.color + '" stroke="#0b1120" stroke-width="1.2" />';
+      });
+    });
+
+    svg += '</svg>';
+    document.getElementById('overlayChart').innerHTML = svg;
+  }
+
+  // 各カード内：再生数（チャンネル色）＋視聴継続率（緑点線）の2軸重ね合わせミニグラフ
+  function makeDualSparkline(hist, color) {
     if (!hist || hist.length < 2) return '';
-    const vals = hist.map(h => h.views);
-    const min = Math.min(...vals);
-    const max = Math.max(...vals);
-    const span = Math.max(1, max - min);
-    const w = 300, h = 40;
-    const pts = vals.map((v, i) => {
-      const x = (i / (vals.length - 1)) * w;
-      const y = h - 4 - ((v - min) / span) * (h - 8);
+    const w = 300, h = 48;
+    const views = hist.map(x => Number(x.views || 0));
+    const vMin = Math.min(...views), vMax = Math.max(...views);
+    const vSpan = Math.max(1, vMax - vMin);
+    const vPts = views.map((v, i) => {
+      const x = (i / (views.length - 1)) * w;
+      const y = h - 5 - ((v - vMin) / vSpan) * (h - 10);
       return x.toFixed(1) + ',' + y.toFixed(1);
     }).join(' ');
-    return '<svg class="spark" viewBox="0 0 300 40" preserveAspectRatio="none">' +
-      '<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="' + pts + '" />' +
-      '</svg>';
+
+    const stayPts = [];
+    hist.forEach((item, i) => {
+      if (item.stay_rate !== null && item.stay_rate !== undefined && !isNaN(Number(item.stay_rate))) {
+        const x = (i / (hist.length - 1)) * w;
+        const y = h - 5 - (Math.min(100, Math.max(0, Number(item.stay_rate))) / 100) * (h - 10);
+        stayPts.push(x.toFixed(1) + ',' + y.toFixed(1));
+      }
+    });
+
+    let svg = '<div class="spark-wrap">' +
+      '<div class="spark-legend"><span>推移（実線:再生数' + (stayPts.length >= 2 ? ' / 緑破線:継続率%' : '') + '）</span><span>直近' + hist.length + '回</span></div>' +
+      '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+      '<polyline fill="none" stroke="' + color + '" stroke-width="2.4" points="' + vPts + '" />';
+    if (stayPts.length >= 2) {
+      svg += '<polyline fill="none" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4,3" points="' + stayPts.join(' ') + '" />';
+    }
+    svg += '</svg></div>';
+    return svg;
   }
 
   function render(data) {
+    globalData = data;
     document.getElementById('updated').textContent = data.lastUpdated || '-';
     document.getElementById('summary').innerHTML =
       '<div class="sum-box"><div class="sum-label">4ch 合計登録者</div><div class="sum-val">' +
@@ -181,8 +408,11 @@
       '<div class="sum-box"><div class="sum-label">4ch 合計再生数</div><div class="sum-val">' +
       fmt(data.totals.views) + '<span class="delta">' + fmtDelta(data.totals.view_delta) + '</span></div></div>';
 
+    renderOverlayChart();
+
     document.getElementById('cards').innerHTML = data.cards.map(c => {
       const l = c.latest;
+      const col = CH_COLORS[c.key] || '#38bdf8';
       const stay = l.stay_rate !== null ? l.stay_rate : null;
       const swipe = l.swipe_rate !== null ? l.swipe_rate : null;
       const stayPct = stay !== null ? Math.min(100, Math.max(0, stay)) : 0;
@@ -190,7 +420,7 @@
 
       return '<div class="card">' +
         '<div class="card-head">' +
-          '<div class="ch-title">' + c.emoji + ' ' + c.name + '</div>' +
+          '<div class="ch-title"><span class="ch-dot" style="background:' + col + '"></span>' + c.emoji + ' ' + c.name + '</div>' +
           '<div class="day-badge">' + (l.elapsed_days || '-') + '日目（' + (c.start_date || '-') + '〜）</div>' +
         '</div>' +
         '<div class="metrics">' +
@@ -208,7 +438,7 @@
             '<div class="bar-swipe" style="width:' + (stay !== null ? (100 - stayPct) : 0) + '%"></div>' +
           '</div>' +
         '</div>' +
-        makeSparkline(c.history) +
+        makeDualSparkline(c.history, col) +
       '</div>';
     }).join('');
   }
