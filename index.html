@@ -276,7 +276,7 @@
     document.getElementById('legend').innerHTML = cards.map(c => {
       const col = CH_COLORS[c.key] || '#38bdf8';
       const off = hiddenKeys[c.key] ? ' off' : '';
-      return '<div class="leg-chip' + off + '" onclick="toggleChannel('' + c.key + '')">' +
+      return '<div class="leg-chip' + off + '" data-key="' + c.key + '" onclick="toggleChannel(this.dataset.key)">' +
         '<span class="leg-dot" style="background:' + col + '"></span>' + c.emoji + ' ' + c.name +
       '</div>';
     }).join('');
@@ -446,7 +446,7 @@
   async function loadData() {
     document.getElementById('updated').textContent = '更新中...';
     try {
-      const res = await fetch(API_URL, { cache: 'no-store' });
+      const res = await fetch(API_URL + '&t=' + Date.now(), { redirect: 'follow' });
       const data = await res.json();
       render(data);
     } catch (e) {
