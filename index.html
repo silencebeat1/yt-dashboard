@@ -216,7 +216,7 @@
       <div class="tabs">
         <button class="tab active" data-metric="views" onclick="setMetric('views')">再生数</button>
         <button class="tab" data-metric="subscribers" onclick="setMetric('subscribers')">登録者</button>
-        <button class="tab" data-metric="stay_rate" onclick="setMetric('stay_rate')">継続率%</button>
+        <button class="tab" data-metric="watch_hours" onclick="setMetric('watch_hours')">再生時間</button><button class="tab" data-metric="stay_rate" onclick="setMetric('stay_rate')">継続率%</button>
       </div>
     </div>
     <div class="legend" id="legend"></div>
@@ -333,7 +333,7 @@
       const val = minV + (span * g) / 3;
       const y = yOf(val);
       svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#1f2937" stroke-width="1" />';
-      const label = currentMetric === 'stay_rate' ? Math.round(val) + '%' : fmtShort(val);
+      const label = currentMetric === 'stay_rate' ? Math.round(val) + '%' : currentMetric === 'watch_hours' ? Math.round(val) + 'h' : fmtShort(val);
       svg += '<text x="' + (padL - 5) + '" y="' + (y + 3).toFixed(1) + '" fill="#64748b" font-size="9" text-anchor="end">' + label + '</text>';
     }
 
@@ -426,7 +426,7 @@
         '<div class="metrics">' +
           '<div class="m-box"><div class="m-label">登録者</div><div class="m-val">' + fmt(l.subscribers) + '</div><div class="m-delta">' + fmtDelta(l.sub_delta) + '</div></div>' +
           '<div class="m-box"><div class="m-label">総再生数</div><div class="m-val">' + fmt(l.views) + '</div><div class="m-delta">' + fmtDelta(l.view_delta) + '</div></div>' +
-          '<div class="m-box"><div class="m-label">動画数 / 再生時間</div><div class="m-val">' + fmt(l.videos) + '本</div><div class="m-label" style="color:#fbbf24">' + hoursText + '</div></div>' +
+          '<div class="m-box"><div class="m-label">総再生時間</div><div class="m-val" style="color:#fbbf24">' + (l.watch_hours !== null ? l.watch_hours + 'h' : '-') + '</div><div class="m-label">平均 ' + (l.avg_view_duration || '-') + ' / ' + fmt(l.videos) + '本</div></div>' +
         '</div>' +
         '<div class="bar-wrap">' +
           '<div class="bar-labels">' +
