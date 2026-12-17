@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b1120">
-<title>4チャンネル テーマBGM 試聴ページ</title>
+<title>4チャンネル テーマBGM 試聴ページ（Gemini Music版）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -16,6 +16,16 @@
     margin: 0 auto;
   }
   h1 { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+  .badge {
+    display: inline-block;
+    background: #1d4ed8;
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
   .sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
   .card {
     background: #111827;
@@ -39,33 +49,34 @@
 </style>
 </head>
 <body>
-  <h1>🎵 4ch テーマBGM 試聴サンプル</h1>
-  <div class="sub">各18秒のプレビューです。実際の動画ではナレーションの後ろで控えめ音量（約14%）で流れます。</div>
-  
-    <div class="card" style="border-left: 5px solid #38bdf8;">
-      <div class="title">🌌 宇宙・科学ラボ</div>
-      <div class="desc">84 BPM・インターステラー／NHKスペシャル風の荘厳な宇宙アンビエント＋静かなピアノ</div>
-      <audio controls preload="none" src="./bgm/bgm_space_preview.wav"></audio>
-    </div>
-    
-    <div class="card" style="border-left: 5px solid #fbbf24;">
-      <div class="title">🚗 Meritor（クルマ系）</div>
-      <div class="desc">112 BPM・落ち着いたテック解説グルーヴ</div>
-      <audio controls preload="none" src="./bgm/bgm_meritor_preview.wav"></audio>
-    </div>
-    
-    <div class="card" style="border-left: 5px solid #c084fc;">
-      <div class="title">🔍 1分ミステリー探偵局</div>
-      <div class="desc">96 BPM・忍び足ピチカート＋時計チクタク＋怪しげなビブラフォン</div>
-      <audio controls preload="none" src="./bgm/bgm_mystery_preview.wav"></audio>
-    </div>
-    
-    <div class="card" style="border-left: 5px solid #34d399;">
-      <div class="title">⚡ 1分AI速報ラボ</div>
-      <div class="desc">124 BPM・近未来サイバーニュース風の軽快なシンセパルス</div>
-      <audio controls preload="none" src="./bgm/bgm_ai_lab_preview.wav"></audio>
-    </div>
-    
+  <span class="badge">✨ Gemini Music 本番組み込み版</span>
+  <h1>🎵 4チャンネル テーマBGM 試聴</h1>
+  <p class="sub">Gemini Musicで作成した4曲を、末尾のGeminiロゴ・ノイズ除去＋音量均一化（-16 LUFS）＋フェード処理して本番組み込み済みです。<br>※動画本番ではナレーションの後ろで控えめ音量（10〜12%）でループ再生されます。</p>
+
+  <div class="card">
+    <div class="title">🌌 宇宙・科学ラボ（2分31秒）</div>
+    <div class="desc">Where Light Bends — 壮大な宇宙ドキュメンタリー調（ストリングス＆ピアノ）</div>
+    <audio controls preload="none" src="bgm/bgm_space.mp3?v=2"></audio>
+  </div>
+
+  <div class="card">
+    <div class="title">🚗 Meritor（2分41秒）</div>
+    <div class="desc">洗練されたモダン・エンジニアリング＆カーライフ調</div>
+    <audio controls preload="none" src="bgm/bgm_meritor.mp3?v=2"></audio>
+  </div>
+
+  <div class="card">
+    <div class="title">🔍 1分ミステリー探偵局（2分24秒）</div>
+    <div class="desc">THE FINAL CLIENT — 大人のノワール・ジャズ探偵テーマ</div>
+    <audio controls preload="none" src="bgm/bgm_mystery.mp3?v=2"></audio>
+  </div>
+
+  <div class="card">
+    <div class="title">⚡ 1分AI速報ラボ（54秒）</div>
+    <div class="desc">BLUEPRINT FOR GROWTH — 未来感テックニュース調（※56秒の謎音声ノイズを完全カット済み！）</div>
+    <audio controls preload="none" src="bgm/bgm_ai_lab.mp3?v=2"></audio>
+  </div>
+
   <a class="back" href="./">← 4ch 成長ダッシュボードに戻る</a>
 </body>
 </html>
