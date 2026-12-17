@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1120">
+<title>4チャンネル テーマBGM 試聴ページ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b1120;
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    padding: 18px 14px 40px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+  .sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+  .card {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+  .desc { font-size: 12px; color: #94a3b8; margin-bottom: 10px; line-height: 1.45; }
+  audio { width: 100%; height: 40px; }
+  .back {
+    display: block;
+    text-align: center;
+    margin-top: 16px;
+    color: #38bdf8;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>
+</head>
+<body>
+  <h1>🎵 4ch テーマBGM 試聴サンプル</h1>
+  <div class="sub">各18秒のプレビューです。実際の動画ではナレーションの後ろで控えめ音量（約14%）で流れます。</div>
+  
+    <div class="card" style="border-left: 5px solid #38bdf8;">
+      <div class="title">🌌 宇宙・科学ラボ</div>
+      <div class="desc">84 BPM・インターステラー／NHKスペシャル風の荘厳な宇宙アンビエント＋静かなピアノ</div>
+      <audio controls preload="none" src="./bgm/bgm_space_preview.wav"></audio>
+    </div>
+    
+    <div class="card" style="border-left: 5px solid #fbbf24;">
+      <div class="title">🚗 Meritor（クルマ系）</div>
+      <div class="desc">112 BPM・落ち着いたテック解説グルーヴ</div>
+      <audio controls preload="none" src="./bgm/bgm_meritor_preview.wav"></audio>
+    </div>
+    
+    <div class="card" style="border-left: 5px solid #c084fc;">
+      <div class="title">🔍 1分ミステリー探偵局</div>
+      <div class="desc">96 BPM・忍び足ピチカート＋時計チクタク＋怪しげなビブラフォン</div>
+      <audio controls preload="none" src="./bgm/bgm_mystery_preview.wav"></audio>
+    </div>
+    
+    <div class="card" style="border-left: 5px solid #34d399;">
+      <div class="title">⚡ 1分AI速報ラボ</div>
+      <div class="desc">124 BPM・近未来サイバーニュース風の軽快なシンセパルス</div>
+      <audio controls preload="none" src="./bgm/bgm_ai_lab_preview.wav"></audio>
+    </div>
+    
+  <a class="back" href="./">← 4ch 成長ダッシュボードに戻る</a>
+</body>
+</html>
