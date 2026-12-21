@@ -443,12 +443,71 @@
     }).join('');
   }
 
+  function mergeManualMetrics(data, manual) {
+    if (!data || !Array.isArray(data.cards) || !manual || !manual.channels) return data;
+    const histMap = manual.history_by_date || {};
+    data.cards.forEach(c => {
+      const m = manual.channels[c.key];
+      if (!m) return;
+      const l = c.latest || {};
+      if (l.stay_rate === null || l.stay_rate === undefined) {
+        l.stay_rate = m.stay_rate !== undefined ? m.stay_rate : null;
+      }
+      if (l.swipe_rate === null || l.swipe_rate === undefined) {
+        l.swipe_rate = m.swipe_rate !== undefined
+          ? m.swipe_rate
+          : (l.stay_rate !== null ? Math.round((100 - l.stay_rate) * 10) / 10 : null);
+      }
+      if (l.watch_hours === null || l.watch_hours === undefined) {
+        l.watch_hours = m.watch_hours !== undefined ? m.watch_hours : null;
+      }
+      if (!l.avg_view_duration && m.avg_view_duration) {
+        l.avg_view_duration = m.avg_view_duration;
+      }
+      c.latest = l;
+
+      if (Array.isArray(c.history)) {
+        const sortedDates = Object.keys(histMap).sort();
+        c.history.forEach((h, idx) => {
+          let snap = null;
+          if (h.date && histMap[h.date] && histMap[h.date][c.key]) {
+            snap = histMap[h.date][c.key];
+          } else if (h.date) {
+            for (let i = sortedDates.length - 1; i >= 0; i--) {
+              if (sortedDates[i] <= h.date && histMap[sortedDates[i]][c.key]) {
+                snap = histMap[sortedDates[i]][c.key];
+                break;
+              }
+            }
+          }
+          if (!snap && idx === c.history.length - 1) snap = m;
+          if (snap) {
+            if (h.stay_rate === null || h.stay_rate === undefined) h.stay_rate = snap.stay_rate ?? null;
+            if (h.swipe_rate === null || h.swipe_rate === undefined) {
+              h.swipe_rate = snap.swipe_rate ?? (h.stay_rate !== null ? Math.round((100 - h.stay_rate) * 10) / 10 : null);
+            }
+            if (h.watch_hours === null || h.watch_hours === undefined) h.watch_hours = snap.watch_hours ?? null;
+          }
+        });
+      }
+    });
+    return data;
+  }
+
   async function loadData() {
     document.getElementById('updated').textContent = '更新中...';
     try {
-      const res = await fetch(API_URL + '&t=' + Date.now(), { redirect: 'follow' });
+      const ts = Date.now();
+      const [res, mRes] = await Promise.all([
+        fetch(API_URL + '&t=' + ts, { redirect: 'follow' }),
+        fetch('./manual_metrics.json?t=' + ts).catch(() => null),
+      ]);
       const data = await res.json();
-      render(data);
+      let manual = null;
+      if (mRes && mRes.ok) {
+        try { manual = await mRes.json(); } catch (_) {}
+      }
+      render(mergeManualMetrics(data, manual));
     } catch (e) {
       document.getElementById('cards').innerHTML = '<div class="loading">読み込みに失敗しました。右上の🔄を押してください。</div>';
     }
