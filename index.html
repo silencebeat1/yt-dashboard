@@ -433,13 +433,49 @@
     return svg;
   }
 
+  // 各チャンネルの差分（+数字）を「前日比（最新日より前の最新日の最終記録との差分）」に揃える
+  function applyDayOverDayDeltas(data) {
+    if (!data || !Array.isArray(data.cards)) return data;
+    let totalSubDelta = 0;
+    let totalViewDelta = 0;
+    let updatedAny = false;
+
+    data.cards.forEach(c => {
+      const l = c.latest;
+      const hist = Array.isArray(c.history) ? c.history : [];
+      if (l && l.date && hist.length > 0) {
+        let prevDay = null;
+        for (let i = hist.length - 1; i >= 0; i--) {
+          if (hist[i].date && hist[i].date < l.date) {
+            prevDay = hist[i];
+            break;
+          }
+        }
+        if (prevDay) {
+          l.sub_delta = Number(l.subscribers || 0) - Number(prevDay.subscribers || 0);
+          l.view_delta = Number(l.views || 0) - Number(prevDay.views || 0);
+          updatedAny = true;
+        }
+      }
+      totalSubDelta += Number((l && l.sub_delta) || 0);
+      totalViewDelta += Number((l && l.view_delta) || 0);
+    });
+
+    if (data.totals && updatedAny) {
+      data.totals.sub_delta = totalSubDelta;
+      data.totals.view_delta = totalViewDelta;
+    }
+    return data;
+  }
+
   function render(data) {
+    applyDayOverDayDeltas(data);
     globalData = data;
     document.getElementById('updated').textContent = data.lastUpdated || '-';
     document.getElementById('summary').innerHTML =
-      '<div class="sum-box"><div class="sum-label">4ch 合計登録者</div><div class="sum-val">' +
+      '<div class="sum-box"><div class="sum-label">4ch 合計登録者（前日比）</div><div class="sum-val">' +
       fmt(data.totals.subscribers) + '<span class="delta">' + fmtDelta(data.totals.sub_delta) + '</span></div></div>' +
-      '<div class="sum-box"><div class="sum-label">4ch 合計再生数</div><div class="sum-val">' +
+      '<div class="sum-box"><div class="sum-label">4ch 合計再生数（前日比）</div><div class="sum-val">' +
       fmt(data.totals.views) + '<span class="delta">' + fmtDelta(data.totals.view_delta) + '</span></div></div>';
 
     renderOverlayChart();
