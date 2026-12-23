@@ -1,35 +1,35 @@
 {
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-23",
   "channels": {
     "space": {
-      "stay_rate": 55.3,
-      "swipe_rate": 44.7,
+      "stay_rate": 56.2,
+      "swipe_rate": 43.8,
       "watch_hours": 355.0,
-      "views_28d": 45000,
+      "views_28d": 55000,
       "avg_view_duration": "0:54",
       "ctr": "2.8%"
     },
     "meritor": {
-      "stay_rate": 40.3,
-      "swipe_rate": 59.7,
+      "stay_rate": 41.6,
+      "swipe_rate": 58.4,
       "watch_hours": 178.1,
-      "views_28d": 49000,
+      "views_28d": 53000,
       "avg_view_duration": "0:39",
       "ctr": "3.0%"
     },
     "mystery": {
-      "stay_rate": 24.2,
-      "swipe_rate": 75.8,
+      "stay_rate": 24.3,
+      "swipe_rate": 75.7,
       "watch_hours": 24.2,
-      "views_28d": 6416,
+      "views_28d": 6585,
       "avg_view_duration": "0:47",
       "ctr": "2.8%"
     },
     "ai_lab": {
-      "stay_rate": 33.9,
-      "swipe_rate": 66.1,
+      "stay_rate": 36.5,
+      "swipe_rate": 63.5,
       "watch_hours": 9.5,
-      "views_28d": 10000,
+      "views_28d": 12000,
       "avg_view_duration": "0:31",
       "ctr": "2.8%"
     }
@@ -49,6 +49,12 @@
       "meritor": { "stay_rate": 40.3, "swipe_rate": 59.7, "watch_hours": 178.1 },
       "mystery": { "stay_rate": 24.2, "swipe_rate": 75.8, "watch_hours": 24.2 },
       "ai_lab": { "stay_rate": 33.9, "swipe_rate": 66.1, "watch_hours": 9.5 }
+    },
+    "2026-12-23": {
+      "space": { "stay_rate": 56.2, "swipe_rate": 43.8, "watch_hours": 355.0 },
+      "meritor": { "stay_rate": 41.6, "swipe_rate": 58.4, "watch_hours": 178.1 },
+      "mystery": { "stay_rate": 24.3, "swipe_rate": 75.7, "watch_hours": 24.2 },
+      "ai_lab": { "stay_rate": 36.5, "swipe_rate": 63.5, "watch_hours": 9.5 }
     }
   }
 }
