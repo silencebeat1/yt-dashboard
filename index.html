@@ -49,6 +49,37 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .refresh-btn:disabled { opacity: 0.5; cursor: default; }
+  .sync-btn {
+    background: #0ea5e9;
+    color: #082f49;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sync-btn:disabled { opacity: 0.55; cursor: default; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #38bdf8;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    display: none;
+    max-width: 92vw;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    z-index: 50;
+  }
   .summary {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -204,7 +235,8 @@
     <h1><img src="./icon-512.png" alt="icon">YT 4ch 管理</h1>
     <div class="head-right">
       <div class="updated" id="updated">読込中...</div>
-      <button class="refresh-btn" onclick="loadData()">🔄</button>
+      <button class="sync-btn" id="syncBtn" onclick="triggerSync()">⚡ 最新取得</button>
+      <button class="refresh-btn" onclick="loadData()" title="保存済みデータを再読込">🔄</button>
     </div>
   </header>
 
@@ -226,9 +258,11 @@
 
   <div id="cards"><div class="loading">最新データを取得しています...</div></div>
   <a class="footer-cta" href="https://script.google.com/macros/s/AKfycbzO6pnpPILlI28nAcVbtIXgXdOeh_nHDLGgU25nNJ_8ZuEzCPYEeFDk7Ocp_jlCg-4Gwg/exec" target="_blank" rel="noopener">✏️ 継続率(%)・再生時間を入力する（スプレッドシート連携）</a>
+  <div class="toast" id="toast"></div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzO6pnpPILlI28nAcVbtIXgXdOeh_nHDLGgU25nNJ_8ZuEzCPYEeFDk7Ocp_jlCg-4Gwg/exec?format=json';
+  const BASE_API_URL = 'https://script.google.com/macros/s/AKfycbzO6pnpPILlI28nAcVbtIXgXdOeh_nHDLGgU25nNJ_8ZuEzCPYEeFDk7Ocp_jlCg-4Gwg/exec';
+  const API_URL = BASE_API_URL + '?format=json';
   const CH_COLORS = {
     space: '#38bdf8',
     meritor: '#fbbf24',
@@ -494,8 +528,74 @@
     return data;
   }
 
-  async function loadData() {
-    document.getElementById('updated').textContent = '更新中...';
+  let toastTimer = null;
+  function showToast(msg, ms = 3200) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    if (ms > 0) {
+      toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms);
+    }
+  }
+
+  let syncPolling = false;
+  async function triggerSync() {
+    if (syncPolling) return;
+    const btn = document.getElementById('syncBtn');
+    const prevUpdated = globalData ? globalData.lastUpdated : null;
+    syncPolling = true;
+    btn.disabled = true;
+    btn.textContent = '起動中...';
+    showToast('GitHub Actions を起動しています...', 0);
+
+    try {
+      const ts = Date.now();
+      const res = await fetch(BASE_API_URL + '?action=sync&t=' + ts, { redirect: 'follow' });
+      const info = await res.json();
+      if (!info || !info.ok) {
+        showToast((info && info.error) || '同期の起動に失敗しました（GAS設定を確認）', 5000);
+        syncPolling = false;
+        btn.disabled = false;
+        btn.textContent = '⚡ 最新取得';
+        return;
+      }
+
+      showToast(info.message || '取得を開始しました（約1分で自動反映）', 0);
+      btn.textContent = '取得中...';
+
+      // 最大約2分（10秒 × 12回）新しい lastUpdated になるまでポーリング
+      let attempts = 0;
+      const poll = async () => {
+        attempts++;
+        const latest = await loadData(true);
+        if (latest && latest.lastUpdated && latest.lastUpdated !== prevUpdated) {
+          showToast('最新データに更新しました！（' + latest.lastUpdated + '）', 3500);
+          syncPolling = false;
+          btn.disabled = false;
+          btn.textContent = '⚡ 最新取得';
+          return;
+        }
+        if (attempts >= 12) {
+          showToast('処理に時間がかかっています。少し後に 🔄 を押してください。', 5000);
+          syncPolling = false;
+          btn.disabled = false;
+          btn.textContent = '⚡ 最新取得';
+          return;
+        }
+        setTimeout(poll, 10000);
+      };
+      setTimeout(poll, 15000);
+    } catch (e) {
+      showToast('通信エラー: GAS のデプロイ更新を確認してください。', 5000);
+      syncPolling = false;
+      btn.disabled = false;
+      btn.textContent = '⚡ 最新取得';
+    }
+  }
+
+  async function loadData(silent = false) {
+    if (!silent) document.getElementById('updated').textContent = '更新中...';
     try {
       const ts = Date.now();
       const [res, mRes] = await Promise.all([
@@ -507,9 +607,14 @@
       if (mRes && mRes.ok) {
         try { manual = await mRes.json(); } catch (_) {}
       }
-      render(mergeManualMetrics(data, manual));
+      const merged = mergeManualMetrics(data, manual);
+      render(merged);
+      return merged;
     } catch (e) {
-      document.getElementById('cards').innerHTML = '<div class="loading">読み込みに失敗しました。右上の🔄を押してください。</div>';
+      if (!silent) {
+        document.getElementById('cards').innerHTML = '<div class="loading">読み込みに失敗しました。右上の🔄を押してください。</div>';
+      }
+      return null;
     }
   }
 
